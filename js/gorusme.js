@@ -104,7 +104,11 @@
         wait_message: '<div class="metin-ekran"><p>Yanıtlarınız kaydediliyor. Lütfen sayfayı kapatmayın.</p></div>',
         done_message: '<div class="metin-ekran"><h1>Teşekkürler</h1><p>Yanıtlarınız kaydedildi. Bu sayfayı kapatabilirsiniz.</p></div>',
         on_save: function (sonuc) {
-          if (!sonuc.ok) jsPsych.getDisplayElement().innerHTML = '<div class="metin-ekran"><h1>Kayıt sırasında bir sorun oluştu</h1><p>Lütfen sayfayı kapatmadan ' + A.ONAM.eposta + ' adresine yazın.</p></div>';
+          if (!sonuc.ok) {
+            var ayrinti = "HTTP " + sonuc.status + (sonuc.body ? " · " + (typeof sonuc.body === "string" ? sonuc.body : JSON.stringify(sonuc.body)) : "");
+            jsPsych.getDisplayElement().innerHTML = '<div class="metin-ekran"><h1>Kayıt sırasında bir sorun oluştu</h1><p>Lütfen sayfayı kapatmadan ' + A.ONAM.eposta + ' adresine yazın.</p>' +
+              '<p class="kucuk">Teknik ayrıntı: ' + esc(ayrinti).slice(0, 400) + '</p></div>';
+          }
         }
       }
     });
