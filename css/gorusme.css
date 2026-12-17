@@ -1,0 +1,29 @@
+/* İzleme formu: asıl deneyin stillerine ek */
+.metin-ekran textarea { min-height: 96px; resize: vertical; }
+.soru { margin: 0 0 20px; }
+.soru > p { margin: 0 0 6px; font-weight: 500; }
+.soru .ipucu { font-weight: 400; font-size: 14px; color: var(--ikincil); margin: 0 0 6px; }
+.soru textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; color: var(--metin); border: 1px solid var(--kenar); border-radius: 6px; background: #fff; min-height: 96px; resize: vertical; }
+.secim-kart { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid var(--cizgi); }
+.secim-kart:last-of-type { border-bottom: 1px solid var(--cizgi); }
+.secim-kart img, .secim-kart .gorsel-yok { width: 180px; height: 120px; object-fit: cover; border-radius: 8px; background: var(--cizgi); }
+.secim-kart h3 { margin: 0 0 2px; font-size: 16px; }
+.secim-kart .yuzey-adi { font-size: 13px; color: var(--ikincil); letter-spacing: .04em; text-transform: uppercase; }
+.sirala { list-style: none; margin: 8px 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sirala li { display: grid; grid-template-columns: 36px 120px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 10px; background: #fff; border: 1px solid var(--kenar); border-radius: 8px; }
+.sirala .no { font: 600 18px "IBM Plex Mono", ui-monospace, monospace; text-align: center; color: var(--vurgu); }
+.sirala img, .sirala .gorsel-yok { width: 120px; height: 72px; object-fit: cover; border-radius: 6px; background: var(--cizgi); }
+.sirala .ad { font-weight: 600; font-size: 15px; }
+.sirala .alt { font-size: 13px; color: var(--ikincil); }
+.sirala .karbon { font: 14px "IBM Plex Mono", ui-monospace, monospace; margin-top: 4px; }
+.sirala .oklar { display: flex; flex-direction: column; gap: 4px; }
+.sirala .oklar button { width: 44px; height: 32px; border: 1px solid var(--kenar); background: var(--kart); border-radius: 6px; font-size: 16px; cursor: pointer; }
+.sirala .oklar button:disabled { color: #B5B9B6; cursor: default; }
+.uclar { display: flex; justify-content: space-between; font-size: 13px; color: var(--ikincil); }
+@media (max-width: 640px) {
+  .secim-kart { grid-template-columns: minmax(0, 1fr); }
+  .secim-kart img, .secim-kart .gorsel-yok { width: 100%; height: 140px; }
+  .sirala li { grid-template-columns: 28px 72px minmax(0, 1fr) auto; gap: 8px; }
+  .sirala img, .sirala .gorsel-yok { width: 72px; height: 56px; }
+}
+.soru select { display: block; width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; font: inherit; border: 1px solid var(--kenar); border-radius: 6px; background: #fff; }
