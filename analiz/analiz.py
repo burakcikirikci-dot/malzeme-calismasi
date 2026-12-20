@@ -129,7 +129,15 @@ def main():
     R.append(f"- Cohen d (B − A) = {dd:.2f} [%95 GA {dlo:.2f}, {dhi:.2f}]")
     R.append(f"- Hodges–Lehmann medyan farkı = {hl:.1f} kg CO₂e [%95 GA {hlo:.1f}, {hhi:.1f}]")
     R.append(f"- Sağlamlık 1 · Mann–Whitney U = {mw.statistic:.0f}, p = {fmt_p(mw.pvalue)}")
-    form = "a1_karbon ~ B + C(sinif) + C(malzeme_dersi) + C(cevre_dersi)" + (" + C(oturum)" if d.oturum.nunique() > 1 else "")
+    # Tek gözlemli kategoriler (ör. 1 yüksek lisans öğrencisi, tek kişilik oturumlar) kaldıracı 1 yapar ve HC3'ü
+    # tanımsız bırakır; bu düzeyler "diğer" altında birleştirilir. Tek düzeyli kovaryatlar modelden çıkarılır.
+    def birlestir_seyrek(s):
+        n = s.map(s.value_counts())
+        return s.where(n >= 2, "diğer")
+    for c in ["sinif", "malzeme_dersi", "cevre_dersi", "oturum"]:
+        d[c + "_k"] = birlestir_seyrek(d[c].astype(str))
+    kov = [f"C({c}_k)" for c in ["sinif", "malzeme_dersi", "cevre_dersi", "oturum"] if d[c + "_k"].nunique() > 1]
+    form = "a1_karbon ~ B" + "".join(" + " + k for k in kov)
     ols = smf.ols(form, data=d).fit(cov_type="HC3")
     R.append(f"- Sağlamlık 2 · Kovaryatlı regresyon (HC3): B katsayısı = {ols.params['B']:.1f} kg CO₂e "
              f"[%95 GA {ols.conf_int().loc['B', 0]:.1f}, {ols.conf_int().loc['B', 1]:.1f}], p = {fmt_p(ols.pvalues['B'])}")
