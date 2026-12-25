@@ -1,25 +1,26 @@
-"""Ön-kayıtlı analizler (H1–H3, duyarlılık, keşifsel) ve makale tabloları.
+"""Makalede bildirilen analizler (H1–H3, duyarlılık, keşifsel) ve tabloları.
 
 Kullanım:
     python analiz/analiz.py <ozet_tablosu.csv> [--min-sure DAKIKA] [--farkindalik KODLAMA.csv] [--cikti KLASOR]
 
 Girdi:
     ozet_tablosu.csv      birlestir.py'nin ürettiği tablo (her katılımcı bir satır)
-    --min-sure            Bu süreden (dakika) kısa tamamlayanlar dışlanır. Pilottan sonra ön-kayda yazılan değer.
+    --min-sure            İsteğe bağlı süre filtresi (dakika). Makale analizinde kullanılmaz.
     --farkindalik         İsteğe bağlı: "katilimci_id,farkindalik_dogru" (0/1) sütunlu kodlama dosyası.
                           "Sizce çalışma neyi inceliyordu?" yanıtlarını okuyup karbon/çevre bilgisini
                           tahmin edenleri 1 olarak işaretleyin. Yalnızca duyarlılık analizinde kullanılır.
 Çıktı (varsayılan: girdi dosyasının yanında "sonuclar/" klasörü):
     rapor.md              Tüm testlerin sonuçları, makaleye aktarılacak sayılarla
-    tablo_denge.csv       Gruplar arası denge tablosu (makalede Tablo 2)
+    tablo_denge.csv       Gruplar arası denge tablosu (makalede Tablo 3)
     tablo_yuzey.csv       Yüzey başına en düşük karbonlu seçim oranları (H2a)
     katilimci_akisi.csv   Dışlama sayıları (CONSORT şeması için)
     sekil3_secilen_paketler.png/.pdf
 """
-import argparse, json, pathlib, sys
+import argparse, json, pathlib
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.stats.contingency import odds_ratio
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
 from statsmodels.stats.multitest import multipletests
@@ -38,11 +39,15 @@ def bool_sutun(x):
     return x.astype(str).str.lower().map({"true": True, "false": False, "1": True, "0": False})
 
 
+def havuzlanmis_ss(a, b):
+    na, nb = len(a), len(b)
+    return np.sqrt(((na - 1) * a.var(ddof=1) + (nb - 1) * b.var(ddof=1)) / (na + nb - 2))
+
+
 def cohen_d(a, b):
     """b − a farkı için Cohen d (havuzlanmış SS) ve yaklaşık %95 GA."""
     na, nb = len(a), len(b)
-    sp = np.sqrt(((na - 1) * a.var(ddof=1) + (nb - 1) * b.var(ddof=1)) / (na + nb - 2))
-    d = (b.mean() - a.mean()) / sp
+    d = (b.mean() - a.mean()) / havuzlanmis_ss(a, b)
     se = np.sqrt((na + nb) / (na * nb) + d ** 2 / (2 * (na + nb)))
     return d, d - 1.96 * se, d + 1.96 * se
 
@@ -57,8 +62,7 @@ def hodges_lehmann(a, b, n_boot=2000):
 
 
 def welch(a, b):
-    t = stats.ttest_ind(b, a, equal_var=False)
-    return t.statistic, t.pvalue, t.df
+    return stats.ttest_ind(b, a, equal_var=False)
 
 
 def fmt_p(p):
@@ -84,7 +88,7 @@ def main():
             df[c] = bool_sutun(df[c])
     df["B"] = (df["grup"] == "B").astype(int)
 
-    # ---------- Dışlamalar (ön-kayıt) ----------
+    # ---------- Dışlamalar ----------
     akis = [("Tamamlayan", df.groupby("grup").size())]
     d0 = df[df["dikkat_gecti"] == True]
     akis.append(("Dikkat sorusunu geçen", d0.groupby("grup").size()))
@@ -119,13 +123,16 @@ def main():
 
     # ---------- H1 (birincil) ----------
     a, b = A.a1_karbon.values, B.a1_karbon.values
-    t, p, df_t = welch(a, b)
+    h1 = welch(a, b)
+    h1_fark = b.mean() - a.mean()
+    h1_ga = h1.confidence_interval()
     dd, dlo, dhi = cohen_d(a, b)
     hl, hlo, hhi = hodges_lehmann(a, b)
     mw = stats.mannwhitneyu(b, a, alternative="two-sided")
     R.append("## H1 · Aşama 1 paket karbonu (birincil)\n")
     R.append(f"- Ortalama (SS): A = {a.mean():.1f} ({a.std(ddof=1):.1f}), B = {b.mean():.1f} ({b.std(ddof=1):.1f}) kg CO₂e")
-    R.append(f"- Welch t({df_t:.1f}) = {t:.2f}, p = {fmt_p(p)}")
+    R.append(f"- Welch t({h1.df:.1f}) = {h1.statistic:.2f}, p = {fmt_p(h1.pvalue)}")
+    R.append(f"- Ortalama farkı (B − A) = {h1_fark:.1f} kg CO₂e [%95 GA {h1_ga.low:.1f}, {h1_ga.high:.1f}]")
     R.append(f"- Cohen d (B − A) = {dd:.2f} [%95 GA {dlo:.2f}, {dhi:.2f}]")
     R.append(f"- Hodges–Lehmann medyan farkı = {hl:.1f} kg CO₂e [%95 GA {hlo:.1f}, {hhi:.1f}]")
     R.append(f"- Sağlamlık 1 · Mann–Whitney U = {mw.statistic:.0f}, p = {fmt_p(mw.pvalue)}")
@@ -141,11 +148,13 @@ def main():
     ols = smf.ols(form, data=d).fit(cov_type="HC3")
     R.append(f"- Sağlamlık 2 · Kovaryatlı regresyon (HC3): B katsayısı = {ols.params['B']:.1f} kg CO₂e "
              f"[%95 GA {ols.conf_int().loc['B', 0]:.1f}, {ols.conf_int().loc['B', 1]:.1f}], p = {fmt_p(ols.pvalues['B'])}")
-    t2, p2, _ = welch(A.a1_karbon_endeks.values, B.a1_karbon_endeks.values)
-    R.append(f"- Sağlamlık 3 · Normalize endeks: A = {A.a1_karbon_endeks.mean():.3f}, B = {B.a1_karbon_endeks.mean():.3f}, Welch t = {t2:.2f}, p = {fmt_p(p2)}")
+    kg = pd.read_csv(KOK / "analiz" / "paket_tablosu.csv").karbon_kg
+    na, nb = [(g.a1_karbon - kg.min()) / (kg.max() - kg.min()) for g in (A, B)]
+    endeks = welch(na.values, nb.values)
+    R.append(f"- Doğrusal dönüşüm · Normalize endeks: A = {na.mean():.3f}, B = {nb.mean():.3f}, Welch t = {endeks.statistic:.2f}, p = {fmt_p(endeks.pvalue)}")
     if "a1_referans_karbon" in d:
-        t3, p3, _ = welch(A.a1_referans_karbon.values, B.a1_referans_karbon.values)
-        R.append(f"- İkincil sonuç · 15 yıllık referans karbon: A = {A.a1_referans_karbon.mean():.1f}, B = {B.a1_referans_karbon.mean():.1f}, Welch t = {t3:.2f}, p = {fmt_p(p3)}")
+        referans = welch(A.a1_referans_karbon.values, B.a1_referans_karbon.values)
+        R.append(f"- İkincil sonuç · 15 yıllık referans karbon: A = {A.a1_referans_karbon.mean():.1f}, B = {B.a1_referans_karbon.mean():.1f}, Welch t = {referans.statistic:.2f}, p = {fmt_p(referans.pvalue)}")
     R.append("")
 
     ikincil = {}
@@ -174,47 +183,50 @@ def main():
     R.append("- Yüzey başına oranlar: `tablo_yuzey.csv`\n")
 
     # ---------- H2b ----------
-    tc, pc, _ = welch(A.a1_maliyet.values, B.a1_maliyet.values)
-    ikincil["H2b"] = pc
+    maliyet = welch(A.a1_maliyet.values, B.a1_maliyet.values)
+    maliyet_farki = B.a1_maliyet.mean() - A.a1_maliyet.mean()
+    maliyet_ga = maliyet.confidence_interval()
+    ikincil["H2b"] = maliyet.pvalue
+
+    R.append("## H2b · Maliyet ve örtük karbon fiyatı\n")
+    R.append(f"- Paket maliyeti: A = {A.a1_maliyet.mean():,.0f} TL, B = {B.a1_maliyet.mean():,.0f} TL; Welch t = {maliyet.statistic:.2f}, p = {fmt_p(maliyet.pvalue)}")
+    R.append(f"- Maliyet farkı (B − A) = {maliyet_farki:,.0f} TL [%95 GA {maliyet_ga.low:,.0f}, {maliyet_ga.high:,.0f}]")
 
     def ortuk(xa, xb):
         dk = xa.a1_karbon.mean() - xb.a1_karbon.mean()
         return (xb.a1_maliyet.mean() - xa.a1_maliyet.mean()) / dk if dk != 0 else np.nan
-    est = ortuk(A, B)
-    boots = [ortuk(A.sample(len(A), replace=True, random_state=int(RNG.integers(1e9))),
-                   B.sample(len(B), replace=True, random_state=int(RNG.integers(1e9)))) for _ in range(2000)]
-    R.append("## H2b · Maliyet ve örtük karbon fiyatı\n")
-    R.append(f"- Paket maliyeti: A = {A.a1_maliyet.mean():,.0f} TL, B = {B.a1_maliyet.mean():,.0f} TL; Welch t = {tc:.2f}, p = {fmt_p(pc)}")
-    R.append(f"- Örtük fiyat (ΔTL / Δkg CO₂e) = {est:,.1f} TL/kg [bootstrap %95 GA {np.nanpercentile(boots, 2.5):,.1f}, {np.nanpercentile(boots, 97.5):,.1f}]")
-    R.append("  (Karbon farkı sıfıra yakınsa bu oran kararsızdır; GA çok genişse yorumlanmamalı.)\n")
+
+    if h1_ga.high < 0:
+        est = ortuk(A, B)
+        boots = [ortuk(A.sample(len(A), replace=True, random_state=int(RNG.integers(1e9))),
+                       B.sample(len(B), replace=True, random_state=int(RNG.integers(1e9)))) for _ in range(2000)]
+        R.append(f"- Örtük fiyat (ΔTL / önlenen kg CO₂e) = {est:,.1f} TL/kg [bootstrap %95 GA {np.nanpercentile(boots, 2.5):,.1f}, {np.nanpercentile(boots, 97.5):,.1f}]\n")
+    else:
+        R.append("- Örtük fiyat için H1 güven aralığının tümü karbon azalması yönünde olmalıdır.\n")
 
     # ---------- H3a ----------
     d["degisti"] = (d.degisen_yuzey_sayisi > 0).astype(int)
     R.append("## H3a · Aşama 2'de en az bir yüzeyi değiştirme\n")
-    R.append(f"- Oran: A = {d[d.grup == 'A'].degisti.mean():.1%}, B = {d[d.grup == 'B'].degisti.mean():.1%}")
-    sayilar = d.groupby("grup").degisti.agg(["sum", "count"])
-    if (sayilar["sum"] == 0).any() or (sayilar["sum"] == sayilar["count"]).any():
-        # Bir grupta hiç (ya da herkes) değiştirmediyse lojistik regresyon kestirilemez: Fisher kesin testi
-        tab = [[sayilar.loc[g, "sum"], sayilar.loc[g, "count"] - sayilar.loc[g, "sum"]] for g in ("B", "A")]
-        fp = stats.fisher_exact(tab).pvalue
-        ikincil["H3a"] = fp
-        R.append(f"- Bir grupta değişiklik oranı %0 ya da %100 olduğu için Fisher kesin testi: p = {fmt_p(fp)}")
-    else:
-        lg = smf.logit("degisti ~ B", data=d).fit(disp=0)
-        ikincil["H3a"] = lg.pvalues["B"]
-        R.append(f"- Lojistik regresyon: OR (A'ya göre B) = {np.exp(lg.params['B']):.2f} "
-                 f"[%95 GA {np.exp(lg.conf_int().loc['B', 0]):.2f}, {np.exp(lg.conf_int().loc['B', 1]):.2f}], p = {fmt_p(lg.pvalues['B'])}")
+    olaylar = d.groupby("grup").degisti.sum()
+    R.append(f"- Oran: A = {olaylar['A']}/{len(A)} ({olaylar['A'] / len(A):.1%}), B = {olaylar['B']}/{len(B)} ({olaylar['B'] / len(B):.1%})")
+    tab = [[olaylar["B"], len(B) - olaylar["B"]], [olaylar["A"], len(A) - olaylar["A"]]]
+    fisher = stats.fisher_exact(tab, alternative="two-sided")
+    kosullu_or = odds_ratio(tab, kind="conditional")
+    kesin_ga = kosullu_or.confidence_interval()
+    ikincil["H3a"] = fisher.pvalue
+    R.append(f"- Fisher kesin testi: koşullu OR (A'ya göre B) = {kosullu_or.statistic:.2f} "
+             f"[kesin %95 GA {kesin_ga.low:.2f}, {kesin_ga.high:.2f}], p = {fmt_p(fisher.pvalue)}")
     R.append(f"- Aşama 2'de karbon değişimi (ortalama): A = {(A.a2_karbon - A.a1_karbon).mean():.1f}, B = {(B.a2_karbon - B.a1_karbon).mean():.1f} kg CO₂e\n")
 
     # ---------- H3b ----------
-    t4, p4, df4 = welch(A.a2_karbon.values, B.a2_karbon.values)
+    h3b = welch(A.a2_karbon.values, B.a2_karbon.values)
     d4, d4lo, d4hi = cohen_d(A.a2_karbon.values, B.a2_karbon.values)
     diff = B.a2_karbon.mean() - A.a2_karbon.mean()
-    se = np.sqrt(A.a2_karbon.var(ddof=1) / len(A) + B.a2_karbon.var(ddof=1) / len(B))
-    ikincil["H3b"] = p4
+    son_ga = h3b.confidence_interval()
+    ikincil["H3b"] = h3b.pvalue
     R.append("## H3b · Aşama 2 (son) paket karbonu\n")
-    R.append(f"- A = {A.a2_karbon.mean():.1f}, B = {B.a2_karbon.mean():.1f} kg CO₂e; fark (B − A) = {diff:.1f} [%95 GA {diff - 1.96 * se:.1f}, {diff + 1.96 * se:.1f}]")
-    R.append(f"- Welch t({df4:.1f}) = {t4:.2f}, p = {fmt_p(p4)}; Cohen d = {d4:.2f} [{d4lo:.2f}, {d4hi:.2f}]\n")
+    R.append(f"- A = {A.a2_karbon.mean():.1f}, B = {B.a2_karbon.mean():.1f} kg CO₂e; fark (B − A) = {diff:.1f} [%95 GA {son_ga.low:.1f}, {son_ga.high:.1f}]")
+    R.append(f"- Welch t({h3b.df:.1f}) = {h3b.statistic:.2f}, p = {fmt_p(h3b.pvalue)}; Cohen d = {d4:.2f} [{d4lo:.2f}, {d4hi:.2f}]\n")
 
     # ---------- Holm ----------
     adlar = list(ikincil)
@@ -231,8 +243,9 @@ def main():
         xa, xb = x[x.grup == "A"].a1_karbon.values, x[x.grup == "B"].a1_karbon.values
         if min(len(xa), len(xb)) < 3:
             return f"- {etiket}: yeterli veri yok"
-        tt, pp, _ = welch(xa, xb); dd2, _, _ = cohen_d(xa, xb)
-        return f"- {etiket}: n = {len(xa)}/{len(xb)}, d = {dd2:.2f}, Welch t = {tt:.2f}, p = {fmt_p(pp)}"
+        test = welch(xa, xb)
+        dd2, _, _ = cohen_d(xa, xb)
+        return f"- {etiket}: n = {len(xa)}/{len(xb)}, d = {dd2:.2f}, Welch t = {test.statistic:.2f}, p = {fmt_p(test.pvalue)}"
     if "kavrama_dogru" in d:
         R.append(h1_satir(d[d.kavrama_dogru == True], "Kavrama sorusunu doğru yanıtlayanlar"))
     if "dokunmatik" in d and d.dokunmatik.notna().any():
@@ -242,6 +255,8 @@ def main():
         k = pd.read_csv(arg.farkindalik, encoding="utf-8-sig")
         dk = d.merge(k[["katilimci_id", "farkindalik_dogru"]], on="katilimci_id", how="left")
         R.append(h1_satir(dk[dk.farkindalik_dogru != 1], "Çalışmanın amacını tahmin etmeyenler"))
+    elif "farkindalik_kod" in d:
+        R.append(h1_satir(d[d.farkindalik_kod != "karbon_cevre"], "Çalışmanın amacını tahmin etmeyenler"))
     else:
         R.append("- Farkındalık kodlaması verilmedi (--farkindalik); bu duyarlılık analizi atlandı.")
     R.append("")

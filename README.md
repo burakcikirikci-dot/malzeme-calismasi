@@ -86,10 +86,12 @@ Ayrıca `gorusme_gonullu` (görüşmeye gönüllü mü), `baslangic_zamani` (otu
 ### Analiz
 
 ```
-python analiz/analiz.py <klasor>/ozet_tablosu.csv --min-sure 8 [--farkindalik kodlama.csv]
+python analiz/analiz.py <klasor>/ozet_tablosu.csv [--farkindalik kodlama.csv]
 ```
 
-Ön-kayıttaki bütün analizleri (H1 birincil; H2a, H2b, H3a, H3b ikincil, Holm düzeltmeli; duyarlılık ve keşifsel analizler) çalıştırır ve `sonuclar/` klasörüne `rapor.md`, denge tablosu, yüzey tablosu, katılımcı akışı ve Şekil 3'ü yazar. `--min-sure` pilottan sonra ön-kayda yazılan süre eşiğidir (dakika). Farkındalık duyarlılık analizi için "katilimci_id,farkindalik_dogru" sütunlu bir kodlama dosyası verilir.
+Makalede bildirilen analizleri (H1 birincil; H2a, H2b, H3a, H3b ikincil, Holm düzeltmeli; duyarlılık ve keşifsel analizler) çalıştırır ve `sonuclar/` klasörüne `rapor.md`, denge tablosu, yüzey tablosu, katılımcı akışı ve Şekil 3'ü yazar. `--min-sure` isteğe bağlı süre filtresidir (dakika); makale analizinde kullanılmadı. Farkındalık duyarlılık analizi için "katilimci_id,farkindalik_dogru" sütunlu bir kodlama dosyası verilir.
+
+Sonradan eklenen keşifsel analizler: `python analiz/exploratory.py` (paylaşılan veriyi `data/` klasöründe arar). Katılımcı verisi depoda yoktur; makalenin sorumlu yazarından makul talep üzerine istenebilir.
 
 Kodu veri gelmeden sınamak için: `python analiz/simulasyon.py sahte.csv` (sahte veri üretir; `--etki 0` ile etkisiz veri).
 
@@ -105,7 +107,6 @@ Sayfayı yarıda bırakan katılımcıların verisi DataPipe tarafından 24 saat
 - [ ] Onam metni etik kurulun onayladığı metinle birebir aynı.
 - [ ] Gerçek fotoğraflar eklendi.
 - [ ] DataPipe koşul ataması açık, iki deneme kaydı Drive'da görüldü ve silindi.
-- [ ] Deney kurgusu ve analiz planı OSF'de ön-kayda alındı.
 
 ## Notlar
 
@@ -128,6 +129,7 @@ js/experiment.js               deney akışı ve özet satırı
 lib/                           jsPsych kütüphaneleri
 analiz/paket_tablosu.py        256 paket tablosu ve bütçe kontrolü
 analiz/birlestir.py            katılımcı dosyalarını tek tabloya çevirir
-analiz/analiz.py               ön-kayıtlı analizler, tablolar, Şekil 3
+analiz/analiz.py               makaledeki H1–H3 analizleri ve tablolar
+analiz/exploratory.py          makaledeki sonradan eklenen keşifsel analizler
 analiz/simulasyon.py           analiz kodunu sınamak için sahte veri
 ```
