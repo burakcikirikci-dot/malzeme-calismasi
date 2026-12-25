@@ -1,5 +1,7 @@
 # Karbon bilgisi ve malzeme seçimi · çevrimiçi deney
 
+> **In English.** Code and materials for the study *Making Embodied Carbon Visible in Interior Material Decisions: A Quasi-Experimental Study with Interior Architecture Students*: the online experiment (`index.html`, in Turkish), the follow-up questionnaire (`gorusme.html`), the material cards with prices, carbon values and sources (`js/stimuli.js`) and the analysis scripts (`analiz/`). English translations of the on-screen text are in the article's Supplementary Materials. Participant data are not in this repository; they are available from the corresponding author on reasonable request.
+
 Öğrencilerin tarayıcıda tamamladığı deney sayfası. Akış: onam → grup ataması → senaryo → 1. aşama seçim → paket özeti (dört seçim bir arada + her yüzey için en belirleyici ölçüt) → 2. aşama gözden geçirme → değişiklik ölçütü (varsa) → hipotez farkındalığı → 100 puan dağıtımı → kavrama ve dikkat soruları → demografi.
 
 Katılımcıdan zorunlu yazı istenmez: ölçüt soruları tek tıkla seçilir. Tek açık uçlu soru hipotez farkındalığıdır ("Sizce bu çalışma neyi inceliyordu?") ve o da isteğe bağlıdır. Çalışma tek kurumda yürütülür, bu yüzden kurum sorusu yoktur.
@@ -97,17 +99,6 @@ Kodu veri gelmeden sınamak için: `python analiz/simulasyon.py sahte.csv` (saht
 
 Sayfayı yarıda bırakan katılımcıların verisi DataPipe tarafından 24 saat içinde `.partial.json` olarak yazılır; birleştirme betiği bunları sayar (CONSORT akış şeması için).
 
-## 6. Pilottan önce kontrol listesi
-
-- [ ] Yurt dışı fiyatı kullanılan kalemler için Türkiye teklifi alındı ya da bilerek bırakıldı; `paket_tablosu.py` uyarı vermiyor.
-- [x] 16 kartın görselleri `img/` klasöründe (ekibin Drive klasöründen, 30.10.2026).
-- [ ] T4 (alüminyum tavan) görseli beyaz renkli bir uygulamayla değiştirildi mi? Şu anki görsel aynı serinin ahşap tonlu rengi.
-- [ ] LCA uzmanı karbon değerlerini kontrol etti (raporun "LCA uzmanına sorulacaklar" bölümü).
-- [ ] `config.js` içinde köşeli parantezli alan kalmadı.
-- [ ] Onam metni etik kurulun onayladığı metinle birebir aynı.
-- [ ] Gerçek fotoğraflar eklendi.
-- [ ] DataPipe koşul ataması açık, iki deneme kaydı Drive'da görüldü ve silindi.
-
 ## Notlar
 
 - Paket özeti ekranında Grup A yalnızca maliyeti görür; karbon değerleri yalnızca Grup B'ye gösterilir (Grup A karbonu ilk kez 2. aşamada görür).
@@ -134,3 +125,9 @@ analiz/exploratory.py          makaledeki sonradan eklenen keşifsel analizler
 analiz/sensitivity.py          diğer duyarlılık analizleri, Bölüm 4.6 ve 4.7 özetleri
 analiz/simulasyon.py           analiz kodunu sınamak için sahte veri
 ```
+
+## Lisans / Licence
+
+Bu çalışma için yazılan kod MIT lisanslıdır (`LICENSE`). `lib/` klasöründeki kütüphaneler ve `img/` klasöründeki fotoğraflar kendi lisanslarına tabidir; fotoğrafların kaynakları ve lisansları `img/KAYNAKLAR.md` dosyasındadır.
+
+The code written for this study is released under the MIT licence (`LICENSE`). The libraries in `lib/` and the photographs in `img/` keep their own licences; photograph sources and licences are listed in `img/KAYNAKLAR.md`.
