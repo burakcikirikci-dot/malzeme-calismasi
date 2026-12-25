@@ -91,7 +91,7 @@ python analiz/analiz.py <klasor>/ozet_tablosu.csv [--farkindalik kodlama.csv]
 
 Makalede bildirilen analizleri (H1 birincil; H2a, H2b, H3a, H3b ikincil, Holm düzeltmeli; duyarlılık ve keşifsel analizler) çalıştırır ve `sonuclar/` klasörüne `rapor.md`, denge tablosu, yüzey tablosu, katılımcı akışı ve Şekil 3'ü yazar. `--min-sure` isteğe bağlı süre filtresidir (dakika); makale analizinde kullanılmadı. Farkındalık duyarlılık analizi için "katilimci_id,farkindalik_dogru" sütunlu bir kodlama dosyası verilir.
 
-Sonradan eklenen keşifsel analizler: `python analiz/exploratory.py` (paylaşılan veriyi `data/` klasöründe arar). Katılımcı verisi depoda yoktur; makalenin sorumlu yazarından makul talep üzerine istenebilir.
+Sonradan eklenen keşifsel analizler: `python analiz/exploratory.py` ve `python analiz/sensitivity.py` (paylaşılan veriyi `data/` klasöründe ararlar). Olası yeniden girişlerin çıkarıldığı duyarlılık analizi, yarıda kalan bütün oturumların ham kayıtlarını gerektirdiği için bu betiklerde yoktur. Katılımcı verisi depoda yoktur; makalenin sorumlu yazarından makul talep üzerine istenebilir.
 
 Kodu veri gelmeden sınamak için: `python analiz/simulasyon.py sahte.csv` (sahte veri üretir; `--etki 0` ile etkisiz veri).
 
@@ -131,5 +131,6 @@ analiz/paket_tablosu.py        256 paket tablosu ve bütçe kontrolü
 analiz/birlestir.py            katılımcı dosyalarını tek tabloya çevirir
 analiz/analiz.py               makaledeki H1–H3 analizleri ve tablolar
 analiz/exploratory.py          makaledeki sonradan eklenen keşifsel analizler
+analiz/sensitivity.py          diğer duyarlılık analizleri, Bölüm 4.6 ve 4.7 özetleri
 analiz/simulasyon.py           analiz kodunu sınamak için sahte veri
 ```
